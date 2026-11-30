@@ -85,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updater = Updater(settings: settings) { [weak island] in island?.isBusy ?? false }
         island.updater = updater
         island.setup()
+        island.keepAwake.start()
         self.island = island
         sessions.start()
         usage.start()

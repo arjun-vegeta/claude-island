@@ -10,6 +10,7 @@ A Dynamic Island for Claude Code on a MacBook with a notch. Hover over the notch
 - **A pop-up and a chime** when a chat finishes or needs you.
 - **Reorganise**: running chats first, laid out 2, 4 or 6 to a desktop. Chats without a window get one.
 - **New chat**: a new Terminal window with Claude Code, placed in the next free spot. If you use cmux, a new cmux tab instead.
+- **Caffeinate** and **Never sleep**: switches that keep your Mac awake. Caffeinate (`caffeinate -i`) stops it sleeping while idle. Never sleep (`pmset disablesleep`) keeps it awake even with the lid closed, until you turn it off.
 - **Type to search** while the island is open. Press Enter to open the top match, or Esc to clear the search.
 - **Clawd**, the Claude Code mascot, hangs around the notch.
 - **Settings**: click the gear at the bottom left.
@@ -38,6 +39,7 @@ To start it automatically, turn on **Open at login** in its settings.
 - **Terminal (Automation):** to see your Terminal windows and bring them forward. Asked the first time it starts.
 - **cmux (Automation):** only if you run Claude Code in cmux, to find each chat's tab and switch to it.
 - **Accessibility:** only so Reorganise can switch to an empty desktop for you. Asked the first time it needs to.
+- **Administrator password:** the first time you use Never sleep. It adds a rule, `/etc/sudoers.d/claude-island`, that lets your account run `pmset -a disablesleep 0` and `1` (nothing else) without a password, so you aren't asked again. Any app running as you can use it too.
 - **Folders such as Desktop and Downloads:** the `claude` process that checks your plan usage can trigger these. Allowing once is enough.
 
 ## Good to know
@@ -57,9 +59,10 @@ Claude Island updates itself. It checks for a new version when it starts and the
 
 ## Uninstalling
 
-1. Quit Claude Island from its settings.
+1. If Never sleep is on, turn it off. Then quit Claude Island from its settings.
 2. Delete `~/Applications/Claude Island.app` and the `~/.claude-island` folder.
 3. Remove the Claude Island line from `~/.zshrc`.
+4. If you used Never sleep, remove its rule: `sudo rm /etc/sudoers.d/claude-island`.
 
 ## For developers
 
