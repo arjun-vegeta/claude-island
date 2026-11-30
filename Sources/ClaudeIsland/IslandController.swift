@@ -177,6 +177,9 @@ final class IslandController: NSObject, ObservableObject {
     let sessions: SessionStore
     let usage: UsageStore
     let settings: Settings
+    let keepAwake = KeepAwake()
+    /// Never sleep is being switched, perhaps waiting for a password.
+    private var changingSleep = false
 
     private var panel: NotchPanel!
     private var monitors: [Any] = []
@@ -494,6 +497,7 @@ final class IslandController: NSObject, ObservableObject {
         sessions.refreshTerminal()
         sessions.refreshDetails()
         usage.refreshIfStale()
+        keepAwake.refresh()
         mode = .expanded
         panel.takesKeyboard = true
         panel.makeKeyAndOrderFront(nil)
@@ -686,6 +690,43 @@ final class IslandController: NSObject, ObservableObject {
                 DispatchQueue.main.async { self.show(note: "Couldn't open a new chat: \(error.localizedDescription)") }
             }
         }
+    }
+
+    func toggleCaffeinate() {
+        do {
+            try keepAwake.setCaffeinated(!keepAwake.caffeinated)
+        } catch {
+            show(note: "Couldn't run caffeinate: \(error.localizedDescription)")
+        }
+    }
+
+    /// Needs a password the first time only. The island closes before macOS asks, to give the keyboard back.
+    func toggleNeverSleep() {
+        guard !changingSleep else { return }
+        changingSleep = true
+        let on = !keepAwake.sleepDisabled
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let changed = KeepAwake.setSleepDisabledWithRule(on)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if changed { return self.finishNeverSleep() }
+                self.collapse()
+                self.after(0.5) {
+                    DispatchQueue.global(qos: .userInitiated).async {
+                        let result = Result { try KeepAwake.setSleepDisabledWithPassword(on) }
+                        DispatchQueue.main.async {
+                            self.finishNeverSleep()
+                            if case .failure(let error) = result { self.show(note: "Couldn't change Never sleep: \(error)") }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func finishNeverSleep() {
+        changingSleep = false
+        keepAwake.refresh()
     }
 
     // MARK: - Reorganise

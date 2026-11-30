@@ -414,6 +414,9 @@ struct ExpandedView: View {
 
                 Spacer(minLength: 4)
 
+                // Reorganise needs the room when it's there, so these shrink to their symbols.
+                KeepAwakeButtons(controller: controller, awake: controller.keepAwake, compact: !sessions.onlyCmux)
+
                 // Reorganise arranges Terminal windows; cmux keeps its chats in its own sidebar.
                 if !sessions.onlyCmux {
                     Button(action: controller.reorganise) {
@@ -497,6 +500,63 @@ struct PillStyle: ButtonStyle {
             .background(Capsule().fill(fill))
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .animation(.easeOut(duration: 0.1), value: hovered)
+            .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
+            .fixedSize()
+    }
+}
+
+/// Caffeinate and Never sleep: clay while they're on.
+struct KeepAwakeButtons: View {
+    @ObservedObject var controller: IslandController
+    @ObservedObject var awake: KeepAwake
+    let compact: Bool
+
+    var body: some View {
+        button("caffeinate", "Caffeinate", symbol: "cup.and.saucer", on: awake.caffeinated,
+               help: awake.caffeinated ? "Caffeinate is on: your Mac won't sleep while idle. Click to turn it off."
+                                       : "Keep your Mac from sleeping while idle. Closing the lid still puts it to sleep.",
+               action: controller.toggleCaffeinate)
+        button("never-sleep", "Never sleep", symbol: "eye", on: awake.sleepDisabled,
+               help: awake.sleepDisabled ? "Never sleep is on: your Mac stays awake even with the lid closed. Click to turn it off."
+                                         : "Keep your Mac awake even with the lid closed, until you turn this off. It can get hot in a bag. Asks for your password the first time.",
+               action: controller.toggleNeverSleep)
+    }
+
+    private func button(_ id: String, _ title: String, symbol: String, on: Bool, help: String,
+                        action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: on ? symbol + ".fill" : symbol)
+                if !compact { Text(title) }
+            }
+        }
+        .buttonStyle(SwitchPillStyle(on: on, hovered: controller.hovered == id, compact: compact))
+        .hoverTarget(id)
+        .help(help)
+        .accessibilityLabel(title)
+        .accessibilityValue(on ? "On" : "Off")
+    }
+}
+
+/// A pill that stays lit while what it switches is on; a circle when it's only a symbol.
+struct SwitchPillStyle: ButtonStyle {
+    let on: Bool
+    let hovered: Bool
+    let compact: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        let fill = on
+            ? Color.clay.opacity(configuration.isPressed ? 0.36 : hovered ? 0.3 : 0.22)
+            : Color.ivory.opacity(configuration.isPressed ? 0.16 : hovered ? 0.13 : 0.08)
+        return configuration.label
+            .font(islandFont(12))
+            .foregroundStyle(on ? Color.clay : Color.ink1)
+            .padding(.horizontal, compact ? 0 : 12)
+            .frame(width: compact ? 28 : nil, height: 28)
+            .background(Capsule().fill(fill))
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.easeOut(duration: 0.1), value: hovered)
+            .animation(.easeOut(duration: 0.15), value: on)
             .animation(.spring(response: 0.22, dampingFraction: 0.7), value: configuration.isPressed)
             .fixedSize()
     }
